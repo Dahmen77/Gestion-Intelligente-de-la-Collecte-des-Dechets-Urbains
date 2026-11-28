@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoSmart | Intelligent Waste Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#"><span class="brand-icon">♻</span><span>Eco<span class="brand-light">Smart</span><small>WASTE INTELLIGENCE</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav-link active" data-section="dashboard"><span>▦</span> Dashboard</button>
+    <button class="nav-link" data-section="plan"><span>⛟</span> Collection plan</button>
+    <button class="nav-link" data-section="bins"><span>▤</span> Bin inspector</button>
+    <button class="nav-link" data-section="classification"><span>◈</span> Waste classifier</button>
+    <button class="nav-link" data-section="assistant"><span>✦</span> Assistant</button>
+    <div class="sidebar-bottom"><div class="status-dot"></div><span>Local AI server</span><span id="serverStatus" class="status-pill">Checking</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">SMART CITY / WASTE OPERATIONS</div><h1 id="pageTitle">Overview</h1></div><div class="top-right"><span class="live-dot"></span> SYSTEM DASHBOARD <div class="avatar">EW</div></div></header>
+
+    <div id="healthWarning" class="notice warning hidden"></div>
+
+    <section id="dashboard" class="page-section">
+      <div class="welcome"><div><p class="eyebrow light">INTELLIGENT URBAN CLEANING</p><h2>Three agents, one<br>collection plan.</h2><p>Forecast the fill level of every bin, read each bin's photo, decide what to collect and plan the trucks, all in one run.</p><button class="primary-button light-button" data-go="plan">Build a collection plan <span>→</span></button></div><div class="welcome-art">♻</div></div>
+      <div class="stats-grid">
+        <article class="stat-card"><div class="stat-icon green">▤</div><span>REGISTERED BINS</span><strong id="binCount">304</strong><small>Available in the model bundle</small></article>
+        <article class="stat-card"><div class="stat-icon blue">◈</div><span>BIN PHOTOS LINKED</span><strong id="photoCount">—</strong><small>One photo per bin, read by the CNN</small></article>
+        <article class="stat-card"><div class="stat-icon orange">⌁</div><span>WASTE CLASSES</span><strong>06</strong><small>cardboard, glass, metal, paper, plastic, trash</small></article>
+      </div>
+      <div class="section-heading"><div><p class="eyebrow">HOW THE AGENTS WORK TOGETHER</p><h3>One pipeline</h3></div></div>
+      <div class="pipeline">
+        <article class="pipe-step"><b>1</b><h4>Agent 2 · Linear Regression</h4><p>Gives each bin's filling speed and forecasts its fill level at the chosen horizon.</p></article>
+        <article class="pipe-step"><b>2</b><h4>Agent 1 · Decision Tree</h4><p>Uses the forecast to select the bins to collect, including bins that are not full yet.</p></article>
+        <article class="pipe-step"><b>3</b><h4>Agent 3 · CNN</h4><p>Reads the photo of each selected bin and gives its waste type with a confidence.</p></article>
+        <article class="pipe-step"><b>4</b><h4>Agent 1 · Routing</h4><p>Groups the selected bins into truck zones (K-Means) and orders each route (nearest-neighbor, 2-opt).</p></article>
+      </div>
+      <div class="notice"><strong>About this academic demo</strong><p>Bin positions are simulated (the dataset has truck GPS points, not bin locations) and distances are straight lines. The CNN was trained on photos of single items, so its answers on photos of whole containers should be checked.</p></div>
+    </section>
+
+    <section id="plan" class="page-section hidden">
+      <div class="intro"><p class="eyebrow">AGENTS 2 · 1 · 3 · 1</p><h2>Collection plan</h2><p>Choose how far ahead to look and how many trucks are available. The plan shows, for every stop, the forecast, the waste type and the truck that collects it.</p></div>
+      <div class="workspace-card">
+        <div class="form-grid">
+          <label>Prediction horizon (minutes)<input id="planHorizon" type="number" min="0" max="1440" step="1" value="8"></label>
+          <label>Trucks<select id="planTrucks"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+        </div>
+        <button id="planBtn" class="primary-button">Build collection plan <span>→</span></button>
+        <p id="planProgress" class="progress-note hidden"></p>
+      </div>
+      <div id="planResult" class="hidden"></div>
+    </section>
+
+    <section id="bins" class="page-section hidden">
+      <div class="intro"><p class="eyebrow">ONE BIN, THREE AGENTS</p><h2>Bin inspector</h2><p>Select a bin to see its forecast (Agent 2), whether it is collected (Agent 1), its waste type from its photo (Agent 3) and its place in the plan. You can replace its photo with your own.</p></div>
+      <div class="workspace-card">
+        <div class="form-grid">
+          <label>Smart bin ID<select id="binId"><option>Loading bins...</option></select></label>
+          <label>Prediction horizon (minutes)<input id="horizon" type="number" min="0" max="1440" step="1" value="8"></label>
+        </div>
+        <button id="predictBtn" class="primary-button">Inspect bin <span>→</span></button>
+      </div>
+      <div id="binResult" class="result-card hidden"></div>
+    </section>
+
+    <section id="classification" class="page-section hidden">
+      <div class="intro"><p class="eyebrow">AGENT 3 · CNN · MOBILENETV2</p><h2>Waste classifier</h2><p>Classify any photo. Choose a bin to assign the result to it: the collection plan then uses that photo for the bin.</p></div>
+      <div class="workspace-card">
+        <div class="upload-zone" id="dropZone"><input type="file" id="imageInput" accept="image/*" hidden><div class="upload-icon">↑</div><h3>Drop an image here</h3><p>or <button id="browseBtn" class="inline-button" type="button">browse files</button></p><small>PNG, JPG or JPEG · Maximum 8 MB</small></div>
+        <div class="url-entry"><label for="imageUrl">Or paste an image URL</label><div class="url-row"><input type="url" id="imageUrl" placeholder="https://example.com/waste-photo.jpg"><button id="loadUrlBtn" class="secondary-button" type="button">Load URL</button></div><small>Use a direct public link to an image (not a webpage link).</small></div>
+        <div class="preview-wrap hidden" id="previewWrap"><img id="previewImage" alt="Selected waste"><div class="preview-details"><strong id="fileName"></strong><div class="preview-actions"><button id="changeImage" class="inline-button" type="button">Change image</button><button id="clearImage" class="danger-button" type="button">Remove photo ✕</button></div></div></div>
+        <div class="form-grid assign-row"><label>Assign the result to a bin (optional)<select id="assignBin"><option value="">Do not assign</option></select></label></div>
+        <button id="classifyBtn" class="primary-button" disabled>Analyze image <span>→</span></button>
+      </div>
+      <div id="classifyResult" class="result-card hidden"></div>
+    </section>
+    <section id="assistant" class="page-section hidden">
+      <div class="intro"><p class="eyebrow">LOCAL LLM · LLAMA VIA OLLAMA</p><h2>Assistant</h2><p>Ask questions about the plan, a bin, a truck or the project. The assistant answers from the live data of this application and says when it does not know.</p></div>
+      <div class="workspace-card chat-card">
+        <div class="chat-status"><span id="chatDot" class="status-dot off"></span><span id="chatStatus">Checking Ollama...</span>
+          <label class="chat-model hidden" id="chatModelWrap">Model <select id="chatModel"></select></label>
+          <button id="chatRecheck" class="inline-button" type="button">Check again</button></div>
+        <div id="chatSetup" class="notice warning hidden"><strong>Start the local Llama model</strong>
+          <p>1. Install Ollama from <b>ollama.com</b> and keep it running.<br>2. In a terminal run: <code>ollama pull llama3.2:3b</code><br>3. Come back here and press "Check again".</p></div>
+        <div id="chatLog" class="chat-log"><div class="chat-hint">Try one of these:</div></div>
+        <div id="chatSuggestions" class="chat-suggestions"></div>
+        <div class="chat-input"><textarea id="chatInput" rows="2" maxlength="1000" placeholder="Ask about the plan, a bin (for example BIN_009) or a truck..." disabled></textarea>
+          <button id="chatSend" class="primary-button" disabled>Send <span>→</span></button></div>
+        <div class="chat-foot"><span id="chatContext">Uses the horizon and trucks of the Collection plan page.</span><button id="chatClear" class="inline-button" type="button">Clear chat</button></div>
+      </div>
+      <p class="result-footnote">The answers come from a small local language model, which can make mistakes. Numbers are taken from the application's data, so check anything important in the other pages.</p>
+    </section>
+    <footer>ECOSMART <span>·</span> DATA MINING PROJECT <span>·</span> ACADEMIC DEMONSTRATION</footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
